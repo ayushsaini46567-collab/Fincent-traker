@@ -1,0 +1,186 @@
+import React, { useState, useMemo } from "react";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { motion } from "framer-motion";
+
+export default function RentalIncomeTracker() {
+  const [transactions, setTransactions] = useState([]);
+  const [type, setType] = useState("income");
+  const [category, setCategory] = useState("");
+  const [amount, setAmount] = useState("");
+  const [date, setDate] = useState("");
+  const [property, setProperty] = useState("");
+
+  const expenseCategories = [
+    "Advertising",
+    "Auto and Travel",
+    "Cleaning and Maintenance",
+    "Commissions",
+    "Insurance",
+    "Legal and Professional Fees",
+    "Management Fees",
+    "Mortgage Interest",
+    "Repairs",
+    "Supplies",
+    "Taxes",
+    "Utilities",
+    "Depreciation"
+  ];
+
+  const addTransaction = () => {
+    if (!amount || !date || !property) return;
+    setTransactions([
+      ...transactions,
+      {
+        id: Date.now(),
+        type,
+        category: type === "expense" ? category : "Rental Income",
+        amount: parseFloat(amount),
+        date,
+        property
+      }
+    ]);
+    setAmount("");
+    setCategory("");
+  };
+
+  const summary = useMemo(() => {
+    const income = transactions
+      .filter((t) => t.type === "income")
+      .reduce((sum, t) => sum + t.amount, 0);
+
+    const expenses = transactions
+      .filter((t) => t.type === "expense")
+      .reduce((sum, t) => sum + t.amount, 0);
+
+    return {
+      income,
+      expenses,
+      net: income - expenses
+    };
+  }, [transactions]);
+
+  const generateScheduleE = () => {
+    const groupedExpenses = {};
+    transactions
+      .filter((t) => t.type === "expense")
+      .forEach((t) => {
+        if (!groupedExpenses[t.category]) {
+          groupedExpenses[t.category] = 0;
+        }
+        groupedExpenses[t.category] += t.amount;
+      });
+
+    let report = "SCHEDULE E REPORT\n\n";
+    report += `Total Rental Income: $${summary.income.toFixed(2)}\n\n`;
+    report += "Expenses:\n";
+
+    Object.keys(groupedExpenses).forEach((cat) => {
+      report += `${cat}: $${groupedExpenses[cat].toFixed(2)}\n`;
+    });
+
+    report += `\nTotal Expenses: $${summary.expenses.toFixed(2)}\n`;
+    report += `Net Income: $${summary.net.toFixed(2)}\n`;
+
+    alert(report);
+  };
+
+  return (
+    <div className="min-h-screen bg-gray-50 p-6">
+      <div className="max-w-6xl mx-auto space-y-6">
+        <motion.h1
+          initial={{ opacity: 0, y: -20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="text-3xl font-bold"
+        >
+          Rental Income & Expense Tracker
+        </motion.h1>
+
+        <Card className="rounded-2xl shadow-lg">
+          <CardContent className="p-6 grid md:grid-cols-2 gap-4">
+            <Select onValueChange={setType} defaultValue="income">
+              <SelectTrigger>
+                <SelectValue placeholder="Select Type" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="income">Income</SelectItem>
+                <SelectItem value="expense">Expense</SelectItem>
+              </SelectContent>
+            </Select>
+
+            {type === "expense" && (
+              <Select onValueChange={setCategory}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Expense Category" />
+                </SelectTrigger>
+                <SelectContent>
+                  {expenseCategories.map((cat) => (
+                    <SelectItem key={cat} value={cat}>
+                      {cat}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+
+            <Input
+              placeholder="Property Name"
+              value={property}
+              onChange={(e) => setProperty(e.target.value)}
+            />
+
+            <Input
+              type="number"
+              placeholder="Amount"
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
+            />
+
+            <Input
+              type="date"
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
+            />
+
+            <Button onClick={addTransaction} className="rounded-2xl">
+              Add Transaction
+            </Button>
+          </CardContent>
+        </Card>
+
+        <div className="grid md:grid-cols-3 gap-4">
+          <Card className="rounded-2xl shadow">
+            <CardContent className="p-6">
+              <h2 className="font-semibold">Total Income</h2>
+              <p className="text-xl mt-2">${summary.income.toFixed(2)}</p>
+            </CardContent>
+          </Card>
+
+          <Card className="rounded-2xl shadow">
+            <CardContent className="p-6">
+              <h2 className="font-semibold">Total Expenses</h2>
+              <p className="text-xl mt-2">${summary.expenses.toFixed(2)}</p>
+            </CardContent>
+          </Card>
+
+          <Card className="rounded-2xl shadow">
+            <CardContent className="p-6">
+              <h2 className="font-semibold">Net Income</h2>
+              <p className="text-xl mt-2">${summary.net.toFixed(2)}</p>
+            </CardContent>
+          </Card>
+        </div>
+
+        <Card className="rounded-2xl shadow-lg">
+          <CardContent className="p-6">
+            <Button onClick={generateScheduleE} className="rounded-2xl">
+              Generate Schedule E Report
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}
